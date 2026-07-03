@@ -1,0 +1,706 @@
+/* ── CSS 변수 ──────────────────────────────────── */
+:root {
+    --bg-app:        #f5f6f8;
+    --bg-card:       #ffffff;
+    --bg-sidebar:    #ffffff;
+    --border:        #e2e8f0;
+    --text-main:     #1e293b;
+    --text-muted:    #64748b;
+    --primary:       #3b82f6;
+    --primary-hover: #2563eb;
+    --primary-light: #eff6ff;
+    --accent-red:    #ef4444;
+    --accent-amber:  #f59e0b;
+    --accent-purple: #8b5cf6;
+    --radius-lg:     12px;
+    --radius:        8px;
+    --shadow-sm:     0 1px 3px rgba(0,0,0,.05);
+    --shadow:        0 4px 6px -1px rgba(0,0,0,.05);
+}
+
+/* ── 리셋 ──────────────────────────────────── */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+    font-family: 'Inter', 'Noto Sans KR', sans-serif;
+    background-color: var(--bg-app);
+    color: var(--text-main);
+    line-height: 1.5;
+    height: 100vh;
+    overflow: hidden;
+}
+
+/* ── 앱 레이아웃 ──────────────────────────────── */
+.app-layout {
+    display: flex;
+    height: 100vh;
+    width: 100vw;
+}
+
+/* ── 사이드바 ─────────────────────────────────── */
+.sidebar {
+    width: 220px;
+    min-width: 220px;
+    background-color: var(--bg-sidebar);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    transition: width .25s ease, min-width .25s ease;
+    z-index: 10;
+    overflow: hidden;
+}
+
+.sidebar.collapsed {
+    width: 0;
+    min-width: 0;
+}
+
+.sidebar-header {
+    height: 60px;
+    display: flex;
+    align-items: center;
+    padding: 0 1rem;
+    border-bottom: 1px solid var(--border);
+    gap: .5rem;
+    white-space: nowrap;
+}
+
+.logo-icon {
+    width: 32px; height: 32px;
+    background-color: var(--primary);
+    color: white;
+    border-radius: var(--radius);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.logo-text { font-weight: 600; font-size: 1.1rem; }
+
+.sidebar-nav {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1rem 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.nav-item {
+    display: flex;
+    align-items: center;
+    padding: .75rem 1.25rem;
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: all .2s;
+    gap: .75rem;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.nav-item:hover  { background-color: #f8fafc; color: var(--text-main); }
+.nav-item.active {
+    background-color: var(--primary-light);
+    color: var(--primary);
+    border-right: 3px solid var(--primary);
+    font-weight: 500;
+}
+
+.nav-icon  { font-size: 1.2rem; }
+
+.sidebar-footer {
+    border-top: 1px solid var(--border);
+    padding: .5rem 0;
+}
+
+.collapse-btn {
+    width: 100%;
+    padding: .75rem;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    text-align: left;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+/* ── 메인 콘텐츠 ──────────────────────────────── */
+.main-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-width: 0;
+}
+
+/* ── 탑바 ─────────────────────────────────────── */
+.topbar {
+    height: 60px;
+    background-color: var(--bg-card);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 1.5rem;
+    flex-shrink: 0;
+}
+
+.topbar-actions { display: flex; align-items: center; gap: 1rem; }
+.sync-status { font-size: .85rem; color: var(--text-muted); }
+
+.btn-icon, .btn-outline {
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: .4rem .6rem;
+    cursor: pointer;
+    color: var(--text-muted);
+    transition: background .15s;
+}
+.btn-icon:hover, .btn-outline:hover { background: #f8fafc; }
+
+/* ── 뷰 컨테이너 ──────────────────────────────── */
+.view-container {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1.5rem;
+}
+
+.view { display: none; height: 100%; }
+.view.active { display: block; }
+
+/* ── 대시보드 그리드 ───────────────────────────── */
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: 60% 1fr;
+    gap: 1.5rem;
+    height: 100%;
+    min-height: 0;
+}
+
+/* 캘린더 일정 뱃지 (점 모양) */
+.cal-schedules-wrap {
+    display: flex; gap: 3px; justify-content: center;
+    margin-top: auto; padding-bottom: 4px;
+}
+.cal-schedule-dot {
+    width: 6px; height: 6px;
+    background-color: #3b82f6;
+    border-radius: 50%;
+}
+
+/* ── 카드 ─────────────────────────────────────── */
+.card {
+    background-color: var(--bg-card);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.card-header {
+    padding: .875rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.card-header h2, .card-header h3 {
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+/* ── 캘린더 카드 ──────────────────────────────── */
+.calendar-card { height: 100%; }
+
+/* 캘린더 헤더: 2줄 구조 */
+.calendar-card-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: .5rem;
+    padding: .75rem 1rem;
+}
+
+.calendar-controls {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    flex-wrap: nowrap;
+}
+
+.cal-icon { font-size: 1.1rem; flex-shrink: 0; }
+
+/* 연도 / 월 드롭다운 */
+.cal-nav-select {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: .3rem .5rem;
+    font-size: .85rem;
+    font-family: inherit;
+    background: var(--bg-card);
+    color: var(--text-main);
+    cursor: pointer;
+    outline: none;
+    transition: border-color .15s;
+}
+.cal-nav-select:focus { border-color: var(--primary); }
+
+/* 이전/다음 버튼 */
+.cal-nav-btns { display: flex; gap: .2rem; }
+
+.btn-nav {
+    width: 28px; height: 28px;
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: transparent;
+    cursor: pointer;
+    font-size: 1.1rem;
+    color: var(--text-muted);
+    transition: all .15s;
+    line-height: 1;
+}
+.btn-nav:hover { background: var(--primary-light); color: var(--primary); border-color: var(--primary); }
+
+/* 오늘 버튼 */
+.today-btn {
+    background: var(--primary-light);
+    color: var(--primary);
+    border: 1px solid var(--primary);
+    border-radius: var(--radius);
+    padding: .3rem .7rem;
+    font-size: .8rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all .15s;
+}
+.today-btn:hover { background: var(--primary); color: white; }
+
+
+
+/* ── 캘린더 그리드 ─────────────────────────────── */
+.calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    flex: 1;
+    grid-auto-rows: minmax(72px, 1fr);
+    border-left: 1px solid var(--border);
+    border-top:  1px solid var(--border);
+    overflow: hidden;
+}
+
+.cal-header {
+    text-align: center;
+    padding: .4rem;
+    font-weight: 600;
+    font-size: .8rem;
+    border-right:  1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    background: #fafafa;
+}
+
+.cal-cell {
+    border-right:  1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    padding: .35rem .4rem;
+    display: flex;
+    flex-direction: column;
+    gap: .15rem;
+    cursor: pointer;
+    transition: background .12s;
+}
+
+.cal-cell:not(.empty):hover { background: var(--primary-light); }
+.cal-cell.empty {
+    background-color: #fafafa;
+    cursor: default;
+}
+.cal-cell.empty .cal-date { color: #cbd5e1; }
+
+
+
+/* 선택된 날짜 */
+.cal-cell.selected {
+    background-color: var(--primary) !important;
+}
+.cal-cell.selected .cal-date { color: white !important; font-weight: 700; }
+.cal-cell.selected .cal-holiday { color: rgba(255,255,255,.9) !important; }
+
+
+
+.cal-date {
+    font-size: .85rem;
+    font-weight: 500;
+}
+
+/* 공휴일 뱃지 (네이버 캘린더 스타일) */
+.cal-holiday {
+    display: block;
+    font-size: .75rem;
+    color: var(--accent-red);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.4;
+    font-weight: 500;
+    margin-top: .1rem;
+}
+
+/* 사용자 추가 일정 텍스트 */
+.cal-schedules-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.cal-schedule-text {
+    display: block;
+    font-size: .72rem;
+    color: #2563eb;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    background: #eff6ff;
+    border-radius: 3px;
+    padding: 1px 4px;
+    line-height: 1.5;
+}
+.cal-cell.selected .cal-schedule-text {
+    background: rgba(255,255,255,0.3);
+    color: white;
+}
+
+/* 공통 색상 */
+.text-red  { color: var(--accent-red) !important; }
+.text-blue { color: var(--primary) !important; }
+
+/* ── 위젯 영역 ─────────────────────────────────── */
+.widgets-area {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    overflow-y: auto;
+    padding-right: .25rem;
+}
+
+.widget-row { display: grid; gap: 1rem; }
+
+.top-widgets    { grid-template-columns: 3fr 2fr; height: auto; min-height: 110px; }
+.mid-widgets    { grid-template-columns: 1fr; min-height: 190px; }
+.bottom-widgets { grid-template-columns: 1fr 1fr; min-height: 220px; }
+
+.widget { padding: 1rem; }
+
+/* 시계 위젯 */
+.clock-widget {
+    background: linear-gradient(135deg, var(--primary-light), #ffffff);
+    display: flex; flex-direction: column;
+    justify-content: center; align-items: center;
+    padding: .75rem;
+}
+.clock-widget .time {
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--text-main);
+    letter-spacing: -.5px;
+}
+.clock-widget .date { color: var(--text-muted); font-size: .8rem; margin-top: .2rem; }
+
+/* 통합 D-Day 메인 영역 */
+.dday-main {
+    background: linear-gradient(135deg, #fff1f2, #ffffff);
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column; gap: .25rem;
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--border);
+}
+.dday-label { font-size: .85rem; color: #be123c; font-weight: 500; }
+.dday-value { font-size: 1.8rem; font-weight: 700; color: #be123c; line-height: 1.2; }
+
+/* 월간 학사일정 */
+.monthly-schedule .card-header { padding: .75rem 1rem; }
+.monthly-schedule .card-header h3 { font-size: .95rem; font-weight: 600; color: #1e293b; white-space: nowrap; }
+.month-label { font-size: .78rem; color: var(--text-muted); }
+
+.schedule-list {
+    list-style: none;
+    overflow-y: auto;
+    flex: 1;
+    padding: .5rem 1rem;
+}
+.schedule-list li {
+    display: flex;
+    gap: .75rem;
+    font-size: .82rem;
+    padding: .3rem 0;
+    border-bottom: 1px solid #f1f5f9;
+}
+.schedule-list li:last-child { border-bottom: none; }
+
+.ms-date   { color: var(--primary); font-weight: 500; white-space: nowrap; }
+.ms-event  { color: var(--text-main); }
+.holiday-event { color: var(--accent-red); font-weight: 500; }
+.empty-item { color: var(--text-muted); font-size: .83rem; text-align: center; padding: .75rem 0; }
+
+/* 시간표 */
+.personal-timetable .card-header { padding: .75rem 1rem; }
+.personal-timetable .card-header h3 { font-size: .9rem; }
+.timetable-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 1px;
+    background-color: var(--border);
+    border: 1px solid var(--border);
+    flex: 1;
+    overflow: hidden;
+}
+.tt-header, .tt-cell {
+    background-color: white;
+    padding: .3rem;
+    text-align: center;
+    font-size: .75rem;
+}
+.tt-header { background-color: #f8fafc; font-weight: 600; }
+
+/* 오늘의 일정 & To Do List */
+.todays-schedule .card-header, .todays-tasks .card-header { padding: .75rem 1rem .5rem; }
+.todays-schedule .card-header h3, .todays-tasks .card-header h3 { font-size: .9rem; white-space: nowrap; }
+
+.task-list-mini {
+    display: flex;
+    flex-direction: column;
+    gap: .4rem;
+    padding: .5rem 1rem 1rem;
+    overflow-y: auto;
+    flex: 1;
+}
+
+.todo-date-label {
+    font-size: .78rem;
+    color: var(--text-muted);
+    margin-bottom: .25rem;
+}
+
+.task-item-mini {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: .5rem .75rem;
+    background: #f8fafc;
+    border-radius: var(--radius);
+    font-size: .85rem;
+    border: 1px solid var(--border);
+}
+.task-category {
+    font-size: .75rem;
+    color: var(--text-muted);
+    background: var(--border);
+    padding: .1rem .4rem;
+    border-radius: 4px;
+    white-space: nowrap;
+}
+
+/* 통합 D-Day 목록 */
+.dday-combined .card-header { padding: .75rem 1rem .5rem; }
+.dday-combined .card-header h3 { font-size: .9rem; }
+.dday-list-container { flex: 1; overflow-y: auto; padding: .5rem 1rem; display: flex; flex-direction: column; gap: .4rem; }
+
+.dday-item {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .4rem .5rem;
+    background: #f8fafc;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    font-size: .82rem;
+}
+.dday-item-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dday-item-diff {
+    font-weight: 700;
+    color: var(--primary);
+    white-space: nowrap;
+    font-size: .8rem;
+}
+.dday-item-diff.passed { color: var(--text-muted); }
+.dday-del-btn {
+    background: none; border: none; color: #cbd5e1; cursor: pointer; font-size: .9rem; padding: 0 .1rem; line-height: 1;
+}
+.dday-del-btn:hover { color: var(--accent-red); }
+
+.empty-state { color: var(--text-muted); font-size: .85rem; text-align: center; padding: 1rem; }
+
+/* ── 버튼 공통 ─────────────────────────────────── */
+.btn-sm {
+    padding: .3rem .65rem;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    font-size: .8rem;
+    cursor: pointer;
+    background: transparent;
+    color: var(--text-muted);
+    transition: all .15s;
+}
+.btn-sm:hover { background: #f8fafc; }
+
+.btn-primary-sm {
+    background: var(--primary);
+    color: white;
+    border-color: var(--primary);
+}
+.btn-primary-sm:hover { background: var(--primary-hover); }
+
+.btn-primary {
+    background-color: var(--primary);
+    color: white;
+    border: none;
+    padding: .5rem 1rem;
+    border-radius: var(--radius);
+    cursor: pointer;
+    font-size: .9rem;
+    transition: background .15s;
+}
+.btn-primary:hover { background-color: var(--primary-hover); }
+
+/* ── 학급관리 / 업무관리 뷰 ───────────────────── */
+.split-layout { display: grid; grid-template-columns: 300px 1fr; gap: 1.5rem; height: 100%; }
+.sidebar-panel, .main-panel { overflow-y: auto; }
+.full-panel { height: calc(100vh - 60px - 3rem); overflow: hidden; }
+
+.privacy-notice {
+    background: #fff1f2; color: #be123c;
+    padding: .5rem .75rem; border-radius: var(--radius);
+    font-size: .8rem;
+}
+
+.record-input-area { padding: 1.25rem; border-bottom: 1px solid var(--border); }
+.input-row { display: flex; gap: 1rem; margin-bottom: 1rem; }
+.input-control {
+    flex: 1; border: 1px solid var(--border);
+    padding: .6rem; border-radius: var(--radius);
+    font-family: inherit; outline: none;
+    transition: border-color .15s;
+}
+.input-control:focus { border-color: var(--primary); }
+.textarea-lg { min-height: 100px; resize: vertical; margin-bottom: 1rem; width: 100%; display: block; }
+.record-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; }
+.privacy-check { font-size: .85rem; color: var(--text-muted); }
+
+.record-timeline { padding: 1.25rem; display: flex; flex-direction: column; gap: 1rem; overflow-y: auto; }
+.record-card { border: 1px solid var(--border); padding: 1rem; border-radius: var(--radius); background: #fafafa; }
+
+/* 업무관리 패널 레이아웃 */
+.task-panel { display: flex; flex-direction: column; overflow: hidden; }
+.task-header { flex-shrink: 0; }
+
+/* 월별 탭 */
+.month-tabs-wrap {
+    flex-shrink: 0;
+    border-bottom: 2px solid var(--border);
+    background: #f8fafc;
+    padding: 0 1rem;
+    overflow-x: auto;
+}
+.month-tabs {
+    display: flex;
+    gap: 0;
+    min-width: max-content;
+}
+.month-tab {
+    padding: .55rem .9rem;
+    font-size: .82rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    background: none;
+    border: none;
+    border-bottom: 2.5px solid transparent;
+    cursor: pointer;
+    transition: color .15s, border-color .15s;
+    white-space: nowrap;
+    margin-bottom: -2px;
+}
+.month-tab:hover { color: var(--primary); }
+.month-tab.active {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+    font-weight: 700;
+}
+
+.task-board { padding: 1.25rem; display: flex; flex-direction: column; gap: .75rem; overflow-y: auto; flex: 1; }
+
+
+/* 업무 카드 */
+.task-card {
+    display: flex; align-items: center; justify-content: space-between;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: #fafafa;
+    padding: .9rem 1rem;
+    gap: 1rem;
+    transition: box-shadow .15s;
+}
+.task-card:hover { box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+.task-card-body { flex: 1; min-width: 0; }
+.task-card-title { font-size: .95rem; font-weight: 600; color: #1e293b; margin: 0 0 .2rem; }
+.task-card-meta { font-size: .8rem; color: var(--text-muted); margin: 0; }
+.task-card-memo { font-style: italic; color: #94a3b8; }
+.task-card-actions { display: flex; gap: .5rem; flex-shrink: 0; }
+.btn-task-edit {
+    font-size: .78rem; padding: .3rem .7rem; border-radius: 6px; border: 1px solid #3b82f6;
+    color: #3b82f6; background: white; cursor: pointer; transition: background .12s, color .12s;
+}
+.btn-task-edit:hover { background: #3b82f6; color: white; }
+.btn-task-delete {
+    font-size: .78rem; padding: .3rem .7rem; border-radius: 6px; border: 1px solid #ef4444;
+    color: #ef4444; background: white; cursor: pointer; transition: background .12s, color .12s;
+}
+.btn-task-delete:hover { background: #ef4444; color: white; }
+
+/* 업무 카드 내 링크 */
+.task-link {
+    color: #2563eb;
+    text-decoration: underline;
+    word-break: break-all;
+    cursor: pointer;
+}
+.task-link:hover { color: #1d4ed8; }
+
+
+/* ── 모달 ─────────────────────────────────────── */
+.modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.35);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 100;
+}
+.modal {
+    background: white;
+    border-radius: var(--radius-lg);
+    box-shadow: 0 20px 40px rgba(0,0,0,.15);
+    width: 420px;
+    max-width: 90vw;
+    display: flex;
+    flex-direction: column;
+}
+.modal-header {
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+}
+.modal-header h3 { font-size: 1rem; font-weight: 600; }
+.modal-close {
+    background: none; border: none; font-size: 1.4rem;
+    color: var(--text-muted); cursor: pointer; line-height: 1;
+}
+.modal-close:hover { color: var(--text-main); }
+.modal-body { padding: 1.25rem 1.5rem; display: flex; flex-direction: column; gap: .5rem; }
+.modal-footer {
+    padding: 1rem 1.5rem;
+    border-top: 1px solid var(--border);
+    display: flex; justify-content: flex-end; gap: .75rem;
+}
