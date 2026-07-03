@@ -267,7 +267,7 @@ class App {
         // 1-1. 이번 달 일정(tasks: type 'schedule') 가져오기
         const allTasks = await db.getByIndex('tasks', 'periodId', this.currentPeriodId);
         const prefix = `${year}-${String(month).padStart(2, '0')}`;
-        const currentSchedules = allTasks.filter(t => t.type === 'schedule' && t.deadline.startsWith(prefix));
+        const currentSchedules = allTasks.filter(t => (t.type === 'schedule' || t.type === 'calendar_schedule') && (t.deadline || t.startDate).startsWith(prefix));
         
         // 2. 렌더링
         this.ui.renderCalendar(
@@ -277,6 +277,12 @@ class App {
             currentSchedules
         );
         this.loadTodos();
+
+        // 3. 전체 일정 페이지 렌더링
+        if (window.scheduleService && this.ui.renderCalendarSchedulesPage) {
+            const allCalSchedules = await window.scheduleService.getSchedules(this.currentPeriodId);
+            this.ui.renderCalendarSchedulesPage(allCalSchedules);
+        }
     }
 
     // ============================================================
@@ -295,27 +301,52 @@ class App {
         this.updateCalendarAndTodo();
     }
 
-    // 업무관리 탭에서 삭제
+    // 수업관리 탭에서 삭제
     async deleteTaskFromBoard(taskId) {
-        if (!confirm('이 업무를 삭제하시겠습니까?')) return;
+        if (!confirm('이 수업을 삭제하시겠습니까?')) return;
         await db.delete('tasks', taskId);
         await this.loadPeriodData();
         this.updateCalendarAndTodo();
     }
 
-    // 업무관리 탭에서 수정 (editingTaskId 세팅 후 모달 오픈)
+    // 수업관리 탭에서 수정 (editingTaskId 세팅 후 모달 오픈)
     editTask(taskId, tasks) {
         const task = tasks.find(t => t.id === taskId);
         if (!task) return;
         this.editingTaskId = taskId;
         const taskModal = document.getElementById('taskModal');
         const titleEl   = document.getElementById('taskModalTitle');
-        if (titleEl) titleEl.textContent = '업무 수정';
+        if (titleEl) titleEl.textContent = '수업 수정';
         document.getElementById('taskTitleInput').value    = task.title;
         document.getElementById('taskDeadlineInput').value = task.deadline;
         document.getElementById('taskCategoryInput').value = task.category || '';
         document.getElementById('taskMemoInput').value     = task.memo || '';
         if (taskModal) taskModal.style.display = 'flex';
+    }
+
+    // ── 일정 추가/수정 관련 메서드 ──
+    editSchedule(id, schedules) {
+        const schedule = schedules.find(s => s.id === id);
+        if (!schedule) return;
+        this.editingScheduleId = id;
+        document.getElementById('scheduleModalTitle').textContent = '일정 수정';
+        document.getElementById('scheduleTitleInput').value = schedule.title || '';
+        document.getElementById('scheduleCategoryInput').value = schedule.category || '학사일정';
+        document.getElementById('scheduleStartDateInput').value = schedule.startDate || schedule.deadline;
+        document.getElementById('scheduleEndDateInput').value = schedule.endDate || '';
+        document.getElementById('scheduleAllDayInput').checked = !!schedule.isAllDay;
+        document.getElementById('scheduleStartTimeInput').value = schedule.startTime || '';
+        document.getElementById('scheduleEndTimeInput').value = schedule.endTime || '';
+        document.getElementById('scheduleMemoInput').value = schedule.memo || '';
+        document.getElementById('scheduleModal').style.display = 'flex';
+    }
+
+    async deleteSchedule(id) {
+        if (!confirm('해당 일정을 삭제하시겠습니까?')) return;
+        if (window.scheduleService) {
+            await window.scheduleService.deleteSchedule(id);
+            this.updateCalendarAndTodo();
+        }
     }
 
     // ============================================================
@@ -380,6 +411,11 @@ class App {
         const students = await db.getByIndex('students', 'periodId', this.currentPeriodId);
         this.ui.renderStudents(students, this.currentStudentId);
 
+        if (window.resourceService && this.ui.renderResources) {
+            const resources = await window.resourceService.getResources(this.currentPeriodId);
+            this.ui.renderResources(resources);
+        }
+
         const allTasks = await db.getByIndex('tasks', 'periodId', this.currentPeriodId);
         
         // 월 필터링
@@ -416,6 +452,51 @@ class App {
     }
 
     // ============================================================
+    //  학생 이름 자동 생성 (A, B, ... Z, AA, AB, ...)
+    // ============================================================
+    generateStudentAlias(existingStudents) {
+        const ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+        // 이미 사용된 접미어(A, B, ... AA, AB ...) 목록 추출
+        const usedSuffixes = new Set(
+            existingStudents
+                .map(s => (s.alias || '').replace('익명 학생 ', '').trim())
+        );
+
+        // 무한 순열 생성기: A → Z → AA → AB → ... → ZZ → AAA ...
+        const generateNext = (n) => {
+            let result = '';
+            n += 1; // 1-indexed
+            while (n > 0) {
+                n--;
+                result = ALPHA[n % 26] + result;
+                n = Math.floor(n / 26);
+            }
+            return result;
+        };
+
+        let index = 0;
+        while (true) {
+            const suffix = generateNext(index);
+            if (!usedSuffixes.has(suffix)) return `익명 학생 ${suffix}`;
+            index++;
+        }
+    }
+
+    // ============================================================
+    //  학생 추가
+    // ============================================================
+// ============================================================
+//  학생 추가
+// ============================================================
+async addStudent() {
+    // Use studentService to add a new student with current period
+    const newStudent = await studentService.addStudent(this.currentPeriodId);
+    // Auto-select and refresh UI
+    await this.selectStudent(newStudent.id);
+}
+
+    // ============================================================
     //  이벤트 바인딩
     // ============================================================
     bindEvents() {
@@ -443,6 +524,43 @@ class App {
             await db.add('records', { studentId: this.currentStudentId, date, category, content, action });
             this.selectStudent(this.currentStudentId);
         });
+
+        // ── 학생 추가 버튼 ──
+        const addStudentBtn = document.getElementById('addStudentBtn');
+        if (addStudentBtn) {
+            addStudentBtn.addEventListener('click', async () => {
+                const newStudent = await window.studentService.addStudent(this.currentPeriodId);
+                await this.loadPeriodData();
+                await this.selectStudent(newStudent.id);
+                if (window.ui && window.ui.showSnackbar) {
+                    window.ui.showSnackbar('학생이 추가되었습니다.');
+                }
+            });
+        }
+
+        // ── 학생 검색 ──
+        const searchStudentInput = document.getElementById('searchStudentInput');
+        if (searchStudentInput) {
+            searchStudentInput.addEventListener('input', () => {
+                if (this.currentPeriodData && this.currentPeriodData.students) {
+                    window.ui.renderStudents(this.currentPeriodData.students, this.currentStudentId);
+                }
+            });
+        }
+
+
+        // Delete Student 버튼 바인딩
+        const deleteStudentBtn = document.getElementById('deleteStudentBtn');
+        if (deleteStudentBtn) {
+            deleteStudentBtn.addEventListener('click', async () => {
+                if (!this.currentStudentId) return alert('선택된 학생이 없습니다.');
+                if (!confirm('학생을 삭제하시겠습니까?')) return;
+                await studentService.deleteStudent(this.currentStudentId, true);
+                this.currentStudentId = null;
+                await this.loadPeriodData();
+                this.ui.showStudentDetail(null, []);
+            });
+        }
 
         // ── 달력 이전/다음 버튼 ──
         document.getElementById('prevMonthBtn').addEventListener('click', () => this.changeMonth(-1));
@@ -482,6 +600,20 @@ class App {
             });
         }
 
+        // ── 이번 달 일정 (타임라인) 항목 클릭 시 날짜 변경 ──
+        const monthlyScheduleList = document.getElementById('monthlyScheduleList');
+        if (monthlyScheduleList) {
+            monthlyScheduleList.addEventListener('click', e => {
+                const item = e.target.closest('.timeline-item');
+                if (item) {
+                    const date = item.getAttribute('data-date');
+                    if (date) {
+                        this.changeDate(date);
+                    }
+                }
+            });
+        }
+
         // ── 월별 탭 ──
         const monthTabs = document.getElementById('monthTabs');
         if (monthTabs) {
@@ -504,7 +636,7 @@ class App {
             const openModal = () => {
                 this.editingTaskId = null;
                 const titleEl = document.getElementById('taskModalTitle');
-                if (titleEl) titleEl.textContent = '업무 추가';
+                if (titleEl) titleEl.textContent = '수업 추가';
                 document.getElementById('taskTitleInput').value    = '';
                 // 선택된 월이 있으면 해당 월 1일로 pre-fill, 전체도 오늘로
                 if (this.selectedTaskMonth > 0) {
@@ -527,7 +659,7 @@ class App {
                 const deadline = document.getElementById('taskDeadlineInput').value;
                 const category = document.getElementById('taskCategoryInput').value;
                 const memo     = document.getElementById('taskMemoInput').value;
-                if (!title) return alert('업무 제목을 입력하세요.');
+                if (!title) return alert('수업 제목을 입력하세요.');
 
                 if (this.editingTaskId) {
                     // 수정 모드
@@ -538,7 +670,7 @@ class App {
                     }
                     this.editingTaskId = null;
                     const titleEl = document.getElementById('taskModalTitle');
-                    if (titleEl) titleEl.textContent = '업무 추가';
+                    if (titleEl) titleEl.textContent = '수업 추가';
                 } else {
                     // 신규 추가 모드
                     await db.add('tasks', { periodId: this.currentPeriodId, title, deadline, category, memo, status: 'pending', checklist: [] });
@@ -547,6 +679,62 @@ class App {
                 taskModal.style.display = 'none';
                 await this.loadPeriodData();
                 this.loadTodos();
+            });
+        }
+
+        // ── 일정 추가 모달 ──
+        const addScheduleBtn = document.getElementById('addScheduleBtn');
+        const scheduleModal = document.getElementById('scheduleModal');
+        const scheduleModalClose = document.getElementById('scheduleModalClose');
+        const scheduleModalCancel = document.getElementById('scheduleModalCancel');
+        const scheduleModalSave = document.getElementById('scheduleModalSave');
+
+        if (addScheduleBtn && scheduleModal) {
+            const openScheduleModal = () => {
+                this.editingScheduleId = null;
+                document.getElementById('scheduleModalTitle').textContent = '일정 추가';
+                document.getElementById('scheduleTitleInput').value = '';
+                document.getElementById('scheduleCategoryInput').value = '학사일정';
+                document.getElementById('scheduleStartDateInput').value = this.selectedDate || this.getToday();
+                document.getElementById('scheduleEndDateInput').value = this.selectedDate || this.getToday();
+                document.getElementById('scheduleAllDayInput').checked = true;
+                document.getElementById('scheduleStartTimeInput').value = '';
+                document.getElementById('scheduleEndTimeInput').value = '';
+                document.getElementById('scheduleMemoInput').value = '';
+                scheduleModal.style.display = 'flex';
+            };
+            addScheduleBtn.addEventListener('click', openScheduleModal);
+            scheduleModalClose.addEventListener('click', () => scheduleModal.style.display = 'none');
+            scheduleModalCancel.addEventListener('click', () => scheduleModal.style.display = 'none');
+            scheduleModal.addEventListener('click', e => { if (e.target === scheduleModal) scheduleModal.style.display = 'none'; });
+
+            scheduleModalSave.addEventListener('click', async () => {
+                const title = document.getElementById('scheduleTitleInput').value.trim();
+                const category = document.getElementById('scheduleCategoryInput').value;
+                const startDate = document.getElementById('scheduleStartDateInput').value;
+                const endDate = document.getElementById('scheduleEndDateInput').value;
+                const isAllDay = document.getElementById('scheduleAllDayInput').checked;
+                const startTime = document.getElementById('scheduleStartTimeInput').value;
+                const endTime = document.getElementById('scheduleEndTimeInput').value;
+                const memo = document.getElementById('scheduleMemoInput').value;
+
+                if (!title) return alert('일정 제목을 입력하세요.');
+                if (!startDate) return alert('시작일을 입력하세요.');
+
+                const data = {
+                    periodId: this.currentPeriodId,
+                    title, category, startDate, endDate, isAllDay, startTime, endTime, memo
+                };
+
+                if (this.editingScheduleId) {
+                    await window.scheduleService.updateSchedule(this.editingScheduleId, data);
+                    this.editingScheduleId = null;
+                } else {
+                    await window.scheduleService.addSchedule(data);
+                }
+
+                scheduleModal.style.display = 'none';
+                await this.updateCalendarAndTodo();
             });
         }
 
@@ -562,6 +750,63 @@ class App {
             });
         }
 
+        // ── 자료 추가 모달 ──
+        const addResourceBtn = document.getElementById('addResourceBtn');
+        const resourceModal = document.getElementById('resourceModal');
+        const resourceModalClose = document.getElementById('resourceModalClose');
+        const resourceModalCancel = document.getElementById('resourceModalCancel');
+        const resourceModalSave = document.getElementById('resourceModalSave');
+
+        if (addResourceBtn && resourceModal) {
+            addResourceBtn.addEventListener('click', () => {
+                // 필드 초기화
+                document.getElementById('resourceTitleInput').value = '';
+                document.getElementById('resourceDateInput').value = this.getToday();
+                document.getElementById('resourceTypeInput').value = '';
+                document.getElementById('resourceLinkInput').value = '';
+                document.getElementById('resourceDescInput').value = '';
+                resourceModal.style.display = 'flex';
+            });
+            
+            const closeResourceModal = () => resourceModal.style.display = 'none';
+            resourceModalClose.addEventListener('click', closeResourceModal);
+            resourceModalCancel.addEventListener('click', closeResourceModal);
+            resourceModal.addEventListener('click', e => { if (e.target === resourceModal) closeResourceModal(); });
+
+            resourceModalSave.addEventListener('click', async () => {
+                const title = document.getElementById('resourceTitleInput').value.trim();
+                const date = document.getElementById('resourceDateInput').value;
+                const type = document.getElementById('resourceTypeInput').value;
+                const link = document.getElementById('resourceLinkInput').value.trim();
+                const desc = document.getElementById('resourceDescInput').value.trim();
+
+                if (!title || !date || !type) {
+                    if (window.ui && window.ui.showSnackbar) {
+                        window.ui.showSnackbar('자료 저장에 실패했습니다.');
+                    }
+                    return;
+                }
+
+                if (window.resourceService) {
+                    try {
+                        await window.resourceService.addResource({
+                            periodId: this.currentPeriodId,
+                            title, date, type, link, description: desc
+                        });
+                        if (window.ui && window.ui.showSnackbar) {
+                            window.ui.showSnackbar('자료가 저장되었습니다.');
+                        }
+                        closeResourceModal();
+                        await this.loadPeriodData();
+                    } catch (e) {
+                        if (window.ui && window.ui.showSnackbar) {
+                            window.ui.showSnackbar('자료 저장에 실패했습니다.');
+                        }
+                    }
+                }
+            });
+        }
+
         // ── 이번 달 일정 추가 ──
         const addMonthlyScheduleBtn = document.getElementById('addMonthlyScheduleBtn');
         if (addMonthlyScheduleBtn) {
@@ -570,7 +815,19 @@ class App {
                 if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return alert('날짜 형식이 올바르지 않습니다.');
                 const title = prompt(`[${date}] 일정을 입력하세요`);
                 if (!title) return;
-                await db.add('tasks', { periodId: this.currentPeriodId, title: title.trim(), deadline: date, category: '일정', type: 'schedule', status: 'pending', checklist: [] });
+                
+                if (window.scheduleService) {
+                    await window.scheduleService.addSchedule({
+                        periodId: this.currentPeriodId,
+                        title: title.trim(),
+                        category: '학사일정',
+                        startDate: date,
+                        endDate: date,
+                        isAllDay: true
+                    });
+                } else {
+                    await db.add('tasks', { periodId: this.currentPeriodId, title: title.trim(), deadline: date, category: '학사일정', type: 'schedule', status: 'pending', checklist: [] });
+                }
                 this.updateCalendarAndTodo();
             });
         }
@@ -581,8 +838,21 @@ class App {
             addTodayScheduleBtn.addEventListener('click', async () => {
                 const title = prompt(`[${this.selectedDate}] 오늘의 일정을 입력하세요`);
                 if (!title) return;
-                await db.add('tasks', { periodId: this.currentPeriodId, title: title.trim(), deadline: this.selectedDate, category: '일정', type: 'schedule', status: 'pending', checklist: [] });
-                this.loadTodos();
+                
+                if (window.scheduleService) {
+                    await window.scheduleService.addSchedule({
+                        periodId: this.currentPeriodId,
+                        title: title.trim(),
+                        category: '학사일정',
+                        startDate: this.selectedDate,
+                        endDate: this.selectedDate,
+                        isAllDay: true
+                    });
+                } else {
+                    await db.add('tasks', { periodId: this.currentPeriodId, title: title.trim(), deadline: this.selectedDate, category: '일정', type: 'schedule', status: 'pending', checklist: [] });
+                }
+                
+                this.updateCalendarAndTodo();
             });
         }
 
@@ -596,6 +866,7 @@ class App {
                 this.loadTodos();
             });
         }
+
     }
 }
 

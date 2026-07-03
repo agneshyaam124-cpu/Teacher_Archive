@@ -1,6 +1,6 @@
 // 간단한 IndexedDB 래퍼
 class Database {
-    constructor(dbName = 'TeacherArchiveDB', version = 1) {
+    constructor(dbName = 'TeacherArchiveDB', version = 2) {
         this.dbName = dbName;
         this.version = version;
         this.db = null;
@@ -41,6 +41,12 @@ class Database {
                 if (!db.objectStoreNames.contains('tasks')) {
                     const taskStore = db.createObjectStore('tasks', { keyPath: 'id' });
                     taskStore.createIndex('periodId', 'periodId', { unique: false });
+                }
+                
+                // 자료 아카이브
+                if (!db.objectStoreNames.contains('resources')) {
+                    const resourceStore = db.createObjectStore('resources', { keyPath: 'id' });
+                    resourceStore.createIndex('periodId', 'periodId', { unique: false });
                 }
             };
         });

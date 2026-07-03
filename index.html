@@ -27,22 +27,21 @@
                     <span class="nav-icon">📅</span>
                     <span class="nav-label">일정</span>
                 </a>
-                <a href="#" class="nav-item" data-view="timetable">
+                <a href="#" class="nav-item" data-view="timetable" style="display:none;">
                     <span class="nav-icon">🕒</span>
                     <span class="nav-label">시간표</span>
                 </a>
-                <a href="#" class="nav-item" data-view="memo">
-                    <span class="nav-icon">📝</span>
-                    <span class="nav-label">메모</span>
+                <a href="#" class="nav-item" data-view="task">
+                    <span class="nav-icon">📚</span>
+                    <span class="nav-label">수업 아카이브</span>
                 </a>
-
+                <a href="#" class="nav-item" data-view="memo">
+                    <span class="nav-icon">📂</span>
+                    <span class="nav-label">자료 아카이브</span>
+                </a>
                 <a href="#" class="nav-item" data-view="class">
                     <span class="nav-icon">🎓</span>
-                    <span class="nav-label">학급관리</span>
-                </a>
-                <a href="#" class="nav-item" data-view="task">
-                    <span class="nav-icon">📋</span>
-                    <span class="nav-label">업무관리</span>
+                    <span class="nav-label">학생 아카이브</span>
                 </a>
             </nav>
 
@@ -54,75 +53,68 @@
         <!-- Main Content -->
         <main class="main-content">
             <!-- Topbar -->
-            <header class="topbar">
-                <div class="period-selector">
-                    <select id="yearSelect">
-                        <option value="2024">2024학년도</option>
-                        <option value="2025">2025학년도</option>
-                        <option value="2026" selected>2026학년도</option>
-                        <option value="2027">2027학년도</option>
-                    </select>
-                    <select id="gradeSelect">
-                        <option value="1">1학년</option>
-                        <option value="2">2학년</option>
-                        <option value="3">3학년</option>
-                        <option value="4" selected>4학년</option>
-                        <option value="5">5학년</option>
-                        <option value="6">6학년</option>
-                    </select>
-                </div>
-                <div class="topbar-actions">
-                    <button class="btn-icon" id="refreshBtn" title="새로고침">↻</button>
-                    <button class="btn-outline">모바일</button>
-                    <span class="sync-status">동기화 완료</span>
-                    <button class="btn-icon" title="알림">🔔</button>
-                    <button class="btn-icon" title="설정">⚙️</button>
-                </div>
-            </header>
+            <header class="topbar" style="display:none;"></header>
 
             <!-- Views Container -->
             <div class="view-container">
 
                 <!-- ===== View: Dashboard ===== -->
-                <div id="view-dashboard" class="view active">
+                <div id="view-dashboard" class="view active" style="display:flex; flex-direction:column;">
                     <div class="dashboard-grid">
 
-                        <!-- 左: Calendar -->
-                        <section class="card calendar-card">
-                            <!-- Calendar Header -->
-                            <div class="card-header calendar-card-header">
-                                <div class="calendar-controls">
-                                    <span class="cal-icon">📅</span>
-                                    <!-- 연도 / 월 선택 드롭다운 -->
-                                    <select id="calYearSelect" class="cal-nav-select"></select>
-                                    <select id="calMonthSelect" class="cal-nav-select">
-                                        <option value="1">1월</option>
-                                        <option value="2">2월</option>
-                                        <option value="3">3월</option>
-                                        <option value="4">4월</option>
-                                        <option value="5">5월</option>
-                                        <option value="6">6월</option>
-                                        <option value="7">7월</option>
-                                        <option value="8">8월</option>
-                                        <option value="9">9월</option>
-                                        <option value="10">10월</option>
-                                        <option value="11">11월</option>
-                                        <option value="12">12월</option>
-                                    </select>
-                                    <div class="cal-nav-btns">
-                                        <button class="btn-nav" id="prevMonthBtn">&#8249;</button>
-                                        <button class="btn-nav" id="nextMonthBtn">&#8250;</button>
+                        <!-- 左: Calendar (40%) -->
+                        <div class="dashboard-left">
+                            <section class="card calendar-card">
+                                <!-- Calendar Header -->
+                                <div class="card-header calendar-card-header">
+                                    <div class="calendar-controls">
+                                        <span class="cal-icon">📅</span>
+                                        <!-- 연도 / 월 선택 드롭다운 -->
+                                        <select id="calYearSelect" class="cal-nav-select"></select>
+                                        <select id="calMonthSelect" class="cal-nav-select">
+                                            <option value="1">1월</option>
+                                            <option value="2">2월</option>
+                                            <option value="3">3월</option>
+                                            <option value="4">4월</option>
+                                            <option value="5">5월</option>
+                                            <option value="6">6월</option>
+                                            <option value="7">7월</option>
+                                            <option value="8">8월</option>
+                                            <option value="9">9월</option>
+                                            <option value="10">10월</option>
+                                            <option value="11">11월</option>
+                                            <option value="12">12월</option>
+                                        </select>
+                                        <div class="cal-nav-btns">
+                                            <button class="btn-nav" id="prevMonthBtn">&#8249;</button>
+                                            <button class="btn-nav" id="nextMonthBtn">&#8250;</button>
+                                        </div>
+                                        <button class="btn-sm today-btn" id="todayBtn">오늘</button>
                                     </div>
-                                    <button class="btn-sm today-btn" id="todayBtn">오늘</button>
-                            </div>
+                                </div>
 
-                            <!-- Calendar Grid -->
-                            <div class="calendar-grid" id="calendarGrid">
-                                <!-- JS로 렌더링 -->
-                            </div>
-                        </section>
+                                <!-- Calendar Grid -->
+                                <div class="calendar-grid" id="calendarGrid">
+                                    <!-- JS로 렌더링 -->
+                                </div>
+                            </section>
 
-                        <!-- 右: Widgets Area -->
+                            <!-- 좌측: 이번 달 일정 (월간 타임라인) -->
+                            <div class="card widget monthly-schedule" style="flex: 0 0 25%; min-height: 0;">
+                                <div class="card-header">
+                                    <h3>📋 이번 달 일정</h3>
+                                    <div style="display:flex; align-items:center; gap:0.5rem;">
+                                        <span id="monthlyScheduleLabel" class="month-label"></span>
+                                        <button class="btn-sm btn-primary-sm" id="addMonthlyScheduleBtn">+ 추가</button>
+                                    </div>
+                                </div>
+                                <ul class="schedule-list" id="monthlyScheduleList">
+                                    <li class="empty-item">일정이 없습니다.</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <!-- 右: Widgets Area (60%) -->
                         <section class="widgets-area">
 
                             <!-- Row 1: 시계 + D-Day -->
@@ -146,52 +138,54 @@
                                 </div>
                             </div>
 
-                            <!-- Row 2: 월간 학사일정 -->
+                            <!-- Row 2: 선택 날짜 일정 -->
                             <div class="widget-row mid-widgets">
-                                <div class="card widget monthly-schedule">
+                                <section class="card widget todays-schedule-left">
                                     <div class="card-header">
-                                        <h3>📋 이번 달 일정</h3>
-                                        <div style="display:flex; align-items:center; gap:0.5rem;">
-                                            <span id="monthlyScheduleLabel" class="month-label"></span>
-                                            <button class="btn-sm btn-primary-sm" id="addMonthlyScheduleBtn">+ 추가</button>
-                                        </div>
-                                    </div>
-                                    <ul class="schedule-list" id="monthlyScheduleList">
-                                        <li class="empty-item">일정이 없습니다.</li>
-                                    </ul>
-                                </div>
-                            </div>
-
-                            <!-- Row 3: 오늘의 일정 + To Do List -->
-                            <div class="widget-row bottom-widgets">
-                                <div class="card widget todays-schedule">
-                                    <div class="card-header">
-                                        <h3>오늘의 일정</h3>
+                                        <h3 id="selectedDateScheduleTitle">오늘 일정</h3>
                                         <button class="btn-sm btn-primary-sm" id="addTodayScheduleBtn">+ 추가</button>
                                     </div>
-                                    <div class="task-list-mini" id="dashboardScheduleList"></div>
-                                </div>
+                                    <div class="task-list-mini custom-scrollbar" id="dashboardScheduleList"></div>
+                                </section>
+                            </div>
+
+                            <!-- Row 3: To Do List -->
+                            <div class="widget-row bottom-widgets">
                                 <div class="card widget todays-tasks">
                                     <div class="card-header">
                                         <h3>To Do List</h3>
                                         <button class="btn-sm btn-primary-sm" id="addTodayTaskBtn">+ 추가</button>
                                     </div>
-                                    <div class="task-list-mini" id="dashboardTaskList"></div>
+                                    <div class="task-list-mini custom-scrollbar" id="dashboardTaskList"></div>
                                 </div>
                             </div>
 
                         </section>
                     </div>
+
+                    <footer class="dashboard-footer">
+                        <div class="footer-links">
+                            <a href="이용약관.md" class="link-terms" target="_blank">이용약관</a> <span class="footer-divider">|</span> <a href="개인정보처리방침.md" class="link-privacy" target="_blank">개인정보처리방침</a>
+                        </div>
+                        <div class="footer-info">
+                            © 2026 Teacher Archive. All rights reserved.<br>
+                            정보관리책임자: 이주희 교사 (서울숭신초등학교, 02-2252-5950)
+                        </div>
+                    </footer>
+
                 </div>
 
                 <!-- ===== View: Calendar (일정) ===== -->
                 <div id="view-calendar" class="view" style="display:none;">
-                    <section class="card full-panel">
-                        <div class="card-header">
+                    <section class="card full-panel task-panel">
+                        <div class="card-header task-header">
                             <h2>📅 학사 일정</h2>
-                            <button class="btn-primary btn-sm">일정 추가</button>
+                            <button id="addScheduleBtn" class="btn-primary btn-sm">+ 일정 추가</button>
                         </div>
-                        <div class="empty-state" style="padding:3rem;">준비 중입니다.</div>
+                        <div class="task-board" id="calendarScheduleList">
+                            <!-- JS로 렌더링 -->
+                            <div class="empty-state" style="padding:3rem;">등록된 일정이 없습니다.</div>
+                        </div>
                     </section>
                 </div>
 
@@ -207,10 +201,10 @@
                 <div id="view-memo" class="view" style="display:none;">
                     <section class="card full-panel">
                         <div class="card-header">
-                            <h2>📝 메모</h2>
-                            <button class="btn-primary btn-sm">메모 추가</button>
+                            <h2>📂 자료</h2>
+                            <button class="btn-primary btn-sm" id="addResourceBtn">자료 추가</button>
                         </div>
-                        <div class="empty-state" style="padding:3rem;">준비 중입니다.</div>
+                        <div class="task-board" id="resourceList"></div>
                     </section>
                 </div>
 
@@ -221,10 +215,18 @@
                         <section class="card sidebar-panel">
                             <div class="card-header">
                                 <h2>학생 명단 (익명)</h2>
+                                <div>
+                                    <button class="btn-sm btn-primary-sm" id="addStudentBtn">+ 추가</button>
+                                    <button class="btn-sm btn-danger-sm" id="deleteStudentBtn">삭제</button>
+                                </div>
                             </div>
                             <div class="student-list" id="studentList"></div>
                         </section>
                         <section class="card main-panel">
+    <section id="growthReportCard" class="card widget growth-report" style="display:none; margin-bottom:1rem;">
+        <div class="card-header"><h3>📈 최근 30일 성장 리포트</h3></div>
+        <div class="card-body" id="growthReportContent"></div>
+    </section>
                             <div class="card-header">
                                 <h2 id="currentStudentName">학생을 선택하세요</h2>
                                 <div class="privacy-notice">⚠️ 학생의 식별 정보(이름, 연락처 등)를 포함하지 마세요.</div>
@@ -255,8 +257,8 @@
                 <div id="view-task" class="view" style="display:none;">
                     <section class="card full-panel task-panel">
                         <div class="card-header task-header">
-                            <h2>업무 관리</h2>
-                            <button id="addTaskBtn" class="btn-primary btn-sm">+ 업무 추가</button>
+                            <h2>수업 관리</h2>
+                            <button id="addTaskBtn" class="btn-primary btn-sm">+ 수업 추가</button>
                         </div>
                         <!-- 월별 탭 -->
                         <div class="month-tabs-wrap">
@@ -284,15 +286,15 @@
         </main>
     </div><!-- /app-layout -->
 
-    <!-- Modal: 업무 추가/수정 -->
+    <!-- Modal: 수업 추가/수정 -->
     <div id="taskModal" class="modal-overlay" style="display:none;">
         <div class="modal">
             <div class="modal-header">
-                <h3 id="taskModalTitle">업무 추가</h3>
+                <h3 id="taskModalTitle">수업 추가</h3>
                 <button class="modal-close" id="taskModalClose">&times;</button>
             </div>
             <div class="modal-body">
-                <input type="text" id="taskTitleInput" class="input-control" placeholder="업무 제목" style="margin-bottom:.75rem;width:100%;">
+                <input type="text" id="taskTitleInput" class="input-control" placeholder="수업 제목" style="margin-bottom:.75rem;width:100%;">
                 <input type="date" id="taskDeadlineInput" class="input-control" style="margin-bottom:.75rem;width:100%;">
                 <select id="taskCategoryInput" class="input-control" style="margin-bottom:.75rem;width:100%;">
                     <option value="학급운영">학급운영</option>
@@ -309,9 +311,87 @@
         </div>
     </div>
 
+    <!-- Modal: 일정 추가/수정 -->
+    <div id="scheduleModal" class="modal-overlay" style="display:none;">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="scheduleModalTitle">일정 추가</h3>
+                <button class="modal-close" id="scheduleModalClose">&times;</button>
+            </div>
+            <div class="modal-body">
+                <input type="text" id="scheduleTitleInput" class="input-control" placeholder="일정 제목 (필수)" style="margin-bottom:.75rem;width:100%;">
+                
+                <div style="display:flex; gap:0.5rem; margin-bottom:.75rem;">
+                    <select id="scheduleCategoryInput" class="input-control" style="flex:1;">
+                        <option value="학사일정">학사일정</option>
+                        <option value="학급행사">학급행사</option>
+                        <option value="학교행사">학교행사</option>
+                        <option value="회의">회의</option>
+                        <option value="상담">상담</option>
+                        <option value="연수">연수</option>
+                        <option value="개인일정">개인일정</option>
+                        <option value="기타">기타</option>
+                    </select>
+                </div>
+                
+                <div style="display:flex; gap:0.5rem; margin-bottom:.75rem; align-items:center;">
+                    <input type="date" id="scheduleStartDateInput" class="input-control" style="flex:1;">
+                    <span>~</span>
+                    <input type="date" id="scheduleEndDateInput" class="input-control" style="flex:1;">
+                </div>
+                
+                <div style="display:flex; gap:0.5rem; margin-bottom:.75rem; align-items:center;">
+                    <label style="display:flex; align-items:center; gap:0.25rem; font-size:0.85rem;"><input type="checkbox" id="scheduleAllDayInput"> 종일</label>
+                    <input type="time" id="scheduleStartTimeInput" class="input-control" style="flex:1;">
+                    <span>~</span>
+                    <input type="time" id="scheduleEndTimeInput" class="input-control" style="flex:1;">
+                </div>
+                
+                <textarea id="scheduleMemoInput" class="input-control" placeholder="메모 (선택)" style="width:100%;min-height:80px;"></textarea>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-outline" id="scheduleModalCancel">취소</button>
+                <button class="btn-primary" id="scheduleModalSave">저장</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: 자료 추가 -->
+    <div id="resourceModal" class="modal-overlay" style="display:none;">
+        <div class="modal" style="max-width: 600px;">
+            <div class="modal-header">
+                <h3 id="resourceModalTitle">자료 추가</h3>
+                <button class="modal-close" id="resourceModalClose">&times;</button>
+            </div>
+            <div class="modal-body">
+                <input type="text" id="resourceTitleInput" class="input-control" placeholder="자료 제목" style="margin-bottom:.75rem;width:100%;" required>
+                <input type="date" id="resourceDateInput" class="input-control" style="margin-bottom:.75rem;width:100%;" required>
+                <select id="resourceTypeInput" class="input-control" style="margin-bottom:.75rem;width:100%;" required>
+                    <option value="수업자료">수업자료</option>
+                    <option value="평가자료">평가자료</option>
+                    <option value="학급운영">학급운영</option>
+                    <option value="가정통신문">가정통신문</option>
+                    <option value="연수자료">연수자료</option>
+                    <option value="공문">공문</option>
+                    <option value="기타">기타</option>
+                </select>
+                <input type="text" id="resourceLinkInput" class="input-control" placeholder="https://..." style="margin-bottom:.75rem;width:100%;">
+                <textarea id="resourceDescInput" class="input-control" placeholder="자료에 대한 간단한 설명" style="margin-bottom:.75rem;width:100%;min-height:80px;"></textarea>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-outline" id="resourceModalCancel">취소</button>
+                <button class="btn-primary" id="resourceModalSave">저장</button>
+            </div>
+        </div>
+    </div>
+
     <script src="config.js"></script>
     <script src="db.js"></script>
+    <script src="scheduleService.js"></script>
+    <script src="studentService.js"></script>
+    <script src="resourceService.js"></script>
     <script src="ui.js"></script>
     <script src="main.js"></script>
+    <div id="snackbar" class="snackbar"></div>
 </body>
 </html>

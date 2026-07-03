@@ -97,7 +97,21 @@ class UIManager {
         const holidayBadges = this.renderHoliday(dayHolidays);
 
         // 일정 텍스트 HTML 생성
-        const scheduleTexts = daySchedules.map(s => `<span class="cal-schedule-text" title="${s.title}">${s.title}</span>`).join('');
+        let scheduleTexts = '';
+        if (daySchedules.length > 0) {
+            const displayLimit = 2;
+            const toShow = daySchedules.slice(0, displayLimit);
+            scheduleTexts = toShow.map(s => {
+                let colorClass = 'cat-lightgray';
+                if (window.scheduleService) colorClass = window.scheduleService.getColorClass(s.category);
+                return `<span class="cal-schedule-text ${colorClass}" title="${s.title}" style="color:white; border:none; padding:2px 4px; margin-bottom:1px; border-radius:3px;">${s.title}</span>`;
+            }).join('');
+
+            if (daySchedules.length > displayLimit) {
+                const moreCount = daySchedules.length - displayLimit;
+                scheduleTexts += `<span class="cal-more-badge">+${moreCount}</span>`;
+            }
+        }
 
         return `
             <div class="${cellClass}" data-date="${cellDateStr}">
@@ -211,7 +225,7 @@ class UIManager {
 
         const prefix = `${year}-${String(month).padStart(2, '0')}`;
         const monthHolidays = holidays.filter(h => h.date.startsWith(prefix)).map(h => ({ ...h, isHoliday: true }));
-        const monthSchedules = schedules.filter(s => s.deadline.startsWith(prefix)).map(s => ({ date: s.deadline, name: s.title, isHoliday: false }));
+        const monthSchedules = schedules.filter(s => (s.deadline || s.startDate).startsWith(prefix)).map(s => ({ date: (s.deadline || s.startDate), name: s.title, isHoliday: false, category: s.category }));
         
         let allEvents = [...monthHolidays, ...monthSchedules];
         allEvents.sort((a, b) => a.date.localeCompare(b.date));
@@ -221,17 +235,34 @@ class UIManager {
             return;
         }
 
-        list.innerHTML = allEvents.map(ev => {
+        const displayEvents = allEvents.slice(0, 5);
+        const remainingCount = allEvents.length - 5;
+
+        list.innerHTML = displayEvents.map(ev => {
             const d   = new Date(ev.date + 'T00:00:00');
-            const day = d.getDate();
-            const dayNames = ['일', '월', '화', '수', '목', '금', '토'];
-            const dow = dayNames[d.getDay()];
+            const day = String(d.getMonth() + 1) + '/' + String(d.getDate()).padStart(2, '0');
             const eventClass = ev.isHoliday ? 'holiday-event' : 'schedule-event';
-            return `<li>
-                <span class="ms-date">${month}/${day}(${dow})</span>
-                <span class="ms-event ${eventClass}">${ev.name}</span>
+            
+            let eventDot = '';
+            if (ev.isHoliday) {
+                eventDot = `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;" class="cat-red"></span>`;
+            } else if (ev.category) {
+                const colorClass = window.scheduleService ? window.scheduleService.getColorClass(ev.category) : 'cat-lightgray';
+                eventDot = `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;" class="${colorClass}"></span>`;
+            } else {
+                eventDot = `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;" class="cat-lightgray"></span>`;
+            }
+
+            return `<li class="timeline-item" data-date="${ev.date}">
+                <span class="ms-event ${eventClass}" style="display:flex;align-items:center;width:100%;font-weight:500;">
+                    ${eventDot} ${day} ${ev.name}
+                </span>
             </li>`;
         }).join('');
+
+        if (remainingCount > 0) {
+            list.innerHTML += `<li style="justify-content:center;color:#64748b;font-size:0.8rem;padding-top:0.5rem;border:none;">+${remainingCount}개의 일정</li>`;
+        }
     }
 
     // ───────────────────────────────────────────────
@@ -245,26 +276,32 @@ class UIManager {
         const d = new Date(selectedDateStr + 'T00:00:00');
         const displayDate = `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`;
 
-        const headerDate1 = document.createElement('div');
-        headerDate1.className = 'todo-date-label';
-        headerDate1.textContent = displayDate;
-        this.dashboardScheduleList.appendChild(headerDate1);
+        const selectedDateScheduleTitle = document.getElementById('selectedDateScheduleTitle');
+        if (selectedDateScheduleTitle) {
+            selectedDateScheduleTitle.textContent = `${d.getMonth() + 1}/${d.getDate()} 일정`;
+        }
 
         const headerDate2 = document.createElement('div');
         headerDate2.className = 'todo-date-label';
         headerDate2.textContent = displayDate;
         this.dashboardTaskList.appendChild(headerDate2);
 
-        const schedules = tasks.filter(t => t.type === 'schedule');
-        const todos = tasks.filter(t => t.type !== 'schedule');
+        const allSchedules = tasks.filter(t => t.type === 'schedule' || t.type === 'calendar_schedule');
+        const todos = tasks.filter(t => t.type !== 'schedule' && t.type !== 'calendar_schedule');
 
-        if (schedules.length === 0) {
+        if (allSchedules.length === 0) {
             this.dashboardScheduleList.innerHTML += `<div class="empty-item" style="text-align:center;">일정이 없습니다.</div>`;
         } else {
-            schedules.forEach(t => {
+            allSchedules.forEach(t => {
                 const div = document.createElement('div');
                 div.className = 'task-item-mini';
-                div.innerHTML = `<span>${t.title}</span><button class="btn-delete-task" data-id="${t.id}" style="border:none; background:#f1f5f9; color:#94a3b8; padding:2px 6px; border-radius:4px; cursor:pointer; font-size:0.75rem;">삭제</button>`;
+                let eventDot = '';
+                if (t.type === 'calendar_schedule' && t.category) {
+                    const colorClass = window.scheduleService ? window.scheduleService.getColorClass(t.category) : 'cat-lightgray';
+                    eventDot = `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;" class="${colorClass}"></span>`;
+                }
+                const timeText = t.startTime ? `<span style="font-size:0.7rem;color:#94a3b8;margin-left:6px;">${t.startTime}</span>` : '';
+                div.innerHTML = `<span style="display:flex;align-items:center;">${eventDot}${t.title}${timeText}</span><button class="btn-delete-task" data-id="${t.id}" style="border:none; background:#f1f5f9; color:#94a3b8; padding:2px 6px; border-radius:4px; cursor:pointer; font-size:0.75rem;">삭제</button>`;
                 this.dashboardScheduleList.appendChild(div);
             });
         }
@@ -365,11 +402,15 @@ class UIManager {
 
     renderStudents(students, activeStudentId) {
         this.studentList.innerHTML = '';
-        if (students.length === 0) {
+        const searchInput = document.getElementById('searchStudentInput');
+        const query = searchInput ? searchInput.value.toLowerCase().trim() : '';
+        const filteredStudents = query ? students.filter(s => s.alias.toLowerCase().includes(query)) : students;
+
+        if (filteredStudents.length === 0) {
             this.studentList.innerHTML = '<div style="padding:1rem;color:var(--text-muted);text-align:center;">학생이 없습니다.</div>';
             return;
         }
-        students.forEach(s => {
+        filteredStudents.forEach(s => {
             const div = document.createElement('div');
             div.className = `nav-item ${s.id === activeStudentId ? 'active' : ''}`;
             div.style.cursor = 'pointer';
@@ -377,6 +418,21 @@ class UIManager {
             div.onclick = () => window.app.selectStudent(s.id);
             this.studentList.appendChild(div);
         });
+    }
+
+    showSnackbar(message) {
+        let snackbar = document.getElementById('snackbar');
+        if (!snackbar) {
+            snackbar = document.createElement('div');
+            snackbar.id = 'snackbar';
+            snackbar.className = 'snackbar';
+            document.body.appendChild(snackbar);
+        }
+        snackbar.textContent = message;
+        snackbar.classList.add('show');
+        setTimeout(() => {
+            snackbar.classList.remove('show');
+        }, 3000);
     }
 
     showStudentDetail(student, records) {
@@ -462,5 +518,79 @@ class UIManager {
             if (editBtn   && window.app) window.app.editTask(editBtn.getAttribute('data-id'), tasks);
             if (deleteBtn && window.app) window.app.deleteTaskFromBoard(deleteBtn.getAttribute('data-id'));
         };
+    }
+
+    renderCalendarSchedulesPage(schedules) {
+        const list = document.getElementById('calendarScheduleList');
+        if (!list) return;
+
+        list.innerHTML = '';
+        if (schedules.length === 0) {
+            list.innerHTML = '<div class="empty-state" style="padding:3rem;">등록된 일정이 없습니다.</div>';
+            return;
+        }
+
+        schedules.forEach(s => {
+            const div = document.createElement('div');
+            div.className = 'task-card';
+            
+            const colorClass = window.scheduleService ? window.scheduleService.getColorClass(s.category) : 'cat-lightgray';
+            const dot = `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;" class="${colorClass}"></span>`;
+            
+            let timeInfo = s.isAllDay ? '종일' : (s.startTime ? `${s.startTime} ~ ${s.endTime || ''}` : '');
+            let dateInfo = s.startDate;
+            if (s.endDate && s.startDate !== s.endDate) dateInfo += ` ~ ${s.endDate}`;
+            
+            const memoHtml = s.memo ? `<br><span class="task-card-memo" style="margin-left:18px;">${this.linkifyText(s.memo)}</span>` : '';
+            
+            div.innerHTML = `
+                <div class="task-card-body">
+                    <h4 class="task-card-title" style="display:flex;align-items:center;">${dot}${s.title}</h4>
+                    <p class="task-card-meta" style="margin-left:18px;">${dateInfo} ${timeInfo ? ' · ' + timeInfo : ''}</p>
+                    ${memoHtml}
+                </div>
+                <div class="task-card-actions">
+                    <button class="btn-schedule-edit" data-id="${s.id}" style="font-size:.78rem; padding:.3rem .7rem; border-radius:6px; border:1px solid #3b82f6; color:#3b82f6; background:white; cursor:pointer; transition:all .1s;">✏️ 수정</button>
+                    <button class="btn-schedule-delete" data-id="${s.id}" style="font-size:.78rem; padding:.3rem .7rem; border-radius:6px; border:1px solid #ef4444; color:#ef4444; background:white; cursor:pointer; transition:all .1s;">🗑️ 삭제</button>
+                </div>
+            `;
+            list.appendChild(div);
+        });
+        
+        list.onclick = (e) => {
+            if (e.target.classList.contains('task-link')) return;
+            const editBtn = e.target.closest('.btn-schedule-edit');
+            const deleteBtn = e.target.closest('.btn-schedule-delete');
+            if (editBtn && window.app) window.app.editSchedule(editBtn.getAttribute('data-id'), schedules);
+            if (deleteBtn && window.app) window.app.deleteSchedule(deleteBtn.getAttribute('data-id'));
+        };
+    }
+
+    renderResources(resources) {
+        const list = document.getElementById('resourceList');
+        if (!list) return;
+        list.innerHTML = '';
+        if (resources.length === 0) {
+            list.innerHTML = '<div class="empty-state" style="padding:3rem;">등록된 자료가 없습니다.</div>';
+            return;
+        }
+
+        resources.forEach(r => {
+            const div = document.createElement('div');
+            div.className = 'task-card';
+
+            const linkHtml = r.link ? `<div style="margin-top:8px; font-size:0.9rem;"><a href="${r.link}" target="_blank" style="color:var(--primary); text-decoration:none;">🔗 링크 열기</a></div>` : '';
+            const descHtml = r.description ? `<div style="margin-top:8px; font-size:0.9rem; color:var(--text-muted);">${r.description}</div>` : '';
+
+            div.innerHTML = `
+                <div class="task-card-body">
+                    <h4 class="task-card-title">${r.title}</h4>
+                    <p class="task-card-meta">등록일 : ${r.date} · ${r.type}</p>
+                    ${descHtml}
+                    ${linkHtml}
+                </div>
+            `;
+            list.appendChild(div);
+        });
     }
 }
